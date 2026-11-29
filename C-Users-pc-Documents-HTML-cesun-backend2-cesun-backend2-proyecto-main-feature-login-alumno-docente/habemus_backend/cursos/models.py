@@ -127,3 +127,32 @@ class RecursoApoyo(models.Model):
 
     def __str__(self):
         return self.titulo
+
+
+class SolicitudDocente(models.Model):
+    """Solicitud de registro que debe aprobar un administrador."""
+
+    ESTADOS = [
+        ("pendiente", "Pendiente"),
+        ("aprobada", "Aprobada"),
+        ("rechazada", "Rechazada"),
+    ]
+
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="solicitud_docente",
+    )
+    estado = models.CharField(
+        max_length=15,
+        choices=ESTADOS,
+        default="pendiente",
+    )
+    creada = models.DateTimeField(auto_now_add=True)
+    actualizada = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-creada"]
+
+    def __str__(self):
+        return f"{self.usuario.username} - {self.estado}"
