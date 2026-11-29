@@ -1,15 +1,27 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from rest_framework.test import APIClient
 
 from .models import Curso
 
 
+Usuario = get_user_model()
+
+
 class ApiCursosTests(TestCase):
-    """Pruebas básicas de la API de cursos."""
+    """Pruebas básicas de la API de cursos con autenticación."""
 
     def setUp(self):
-        # La migración de datos iniciales ya crea cursos de ejemplo.
+        # Se autentica un alumno y se le asigna una materia de ejemplo.
+        self.client = APIClient()
+        self.usuario = Usuario.objects.create_user(
+            username="alumno_cursos_test",
+            password="PruebaSegura!2026",
+        )
         self.curso = Curso.objects.first()
+        self.curso.alumnos.add(self.usuario)
+        self.client.force_authenticate(user=self.usuario)
 
     def test_lista_de_cursos(self):
         respuesta = self.client.get(reverse("lista-cursos"))
