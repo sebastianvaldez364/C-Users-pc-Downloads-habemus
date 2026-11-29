@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 function Login() {
@@ -10,15 +10,19 @@ function Login() {
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
 
-  if (usuario) return <Navigate to="/" replace />
+  if (usuario) {
+    return <Navigate to={usuario.es_admin ? '/administracion' : '/'} replace />
+  }
 
+  // Valida las credenciales y envía al usuario a su sección inicial.
   async function enviar(event) {
     event.preventDefault()
     setError('')
     setEnviando(true)
+
     try {
-      await iniciarSesion(username.trim(), password)
-      navegar('/', { replace: true })
+      const cuenta = await iniciarSesion(username.trim(), password)
+      navegar(cuenta.es_admin ? '/administracion' : '/', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -32,13 +36,13 @@ function Login() {
         <h1>Habemus Classroom</h1>
         <p>Inicia sesión para continuar</p>
 
-        <label htmlFor="username">Usuario</label>
+        <label htmlFor="username">Usuario o correo</label>
         <input
           id="username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           autoComplete="username"
-          placeholder="Alumno o Docentebd"
+          placeholder="Tu usuario o correo"
           required
         />
 
@@ -49,7 +53,6 @@ function Login() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
-          placeholder="1234"
           required
         />
 
@@ -57,7 +60,7 @@ function Login() {
           <strong>Cuentas de demostración</strong>
           <p>Alumno — 1234</p>
           <p>Base de Datos: Docentebd — 1234</p>
-          <small>Las demás cuentas docentes se crean con “Docente” + las iniciales de su materia.</small>
+          <small>Las cuentas docentes nuevas requieren aprobación del administrador.</small>
         </div>
 
         {error && <p className="login-error" role="alert">{error}</p>}
@@ -65,6 +68,10 @@ function Login() {
         <button type="submit" disabled={enviando}>
           {enviando ? 'Ingresando...' : 'Iniciar sesión'}
         </button>
+
+        <p className="registro-enlace">
+          ¿No tienes cuenta? <Link to="/registro">Crear una cuenta</Link>
+        </p>
       </form>
     </main>
   )

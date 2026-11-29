@@ -224,6 +224,13 @@ class EntregaTareaView(APIView):
         archivo_anterior = None
 
         if entrega:
+            # Una entrega calificada queda cerrada para evitar perder la nota.
+            if entrega.estado == "calificada":
+                return Response(
+                    {"error": "La actividad ya fue calificada y no puede reemplazarse."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
             if entrega.archivo:
                 archivo_anterior = entrega.archivo.name
 
@@ -249,6 +256,52 @@ class EntregaTareaView(APIView):
                 entrega,
                 context={"request": request}
             ).data,
+            status=status.HTTP_200_OK
+        )
+
+
+    def delete(self, request, pk):
+        """Permite al alumno cancelar su entrega antes de recibir calificación."""
+        tarea = get_object_or_404(Tarea, pk=pk)
+
+        if es_docente(request.user):
+            return Response(
+                {"error": "Los docentes no pueden cancelar entregas de alumnos."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        if not tarea.materia or not tarea.materia.alumnos.filter(
+            id=request.user.id
+        ).exists():
+            return Response(
+                {"error": "No tienes acceso a esta tarea."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        entrega = EntregaTarea.objects.filter(
+            tarea=tarea,
+            alumno=request.user
+        ).first()
+
+        if not entrega:
+            return Response(
+                {"error": "No existe una entrega para cancelar."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        if entrega.estado == "calificada":
+            return Response(
+                {"error": "No puedes cancelar una entrega que ya fue calificada."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Primero se elimina el archivo físico y después el registro de la entrega.
+        if entrega.archivo:
+            entrega.archivo.delete(save=False)
+
+        entrega.delete()
+        return Response(
+            {"mensaje": "La entrega fue cancelada correctamente."},
             status=status.HTTP_200_OK
         )
 
@@ -349,11 +402,11 @@ class CalificarEntregaView(APIView):
 
         if (
             not calificacion.is_finite()
-            or calificacion < 0
-            or calificacion > 100
+            or calificacion < 1
+            or calificacion > 10
         ):
             return Response(
-                {"error": "La calificación debe estar entre 0 y 100."},
+                {"error": "La calificación debe estar entre 1 y 10."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Curso, Horario, Material, RecursoApoyo
+from .models import Curso, Horario, Material, RecursoApoyo, SolicitudDocente
 
 
 class HorarioInline(admin.TabularInline):
@@ -24,6 +24,13 @@ class CursoAdmin(admin.ModelAdmin):
 class RecursoApoyoAdmin(admin.ModelAdmin):
     list_display = ("titulo", "categoria", "tipo", "materia")
     list_filter = ("categoria", "tipo")
+
+
+@admin.register(SolicitudDocente)
+class SolicitudDocenteAdmin(admin.ModelAdmin):
+    list_display = ("usuario", "estado", "creada")
+    list_filter = ("estado",)
+    search_fields = ("usuario__username", "usuario__email")
 
 
 admin.site.register(Horario)
